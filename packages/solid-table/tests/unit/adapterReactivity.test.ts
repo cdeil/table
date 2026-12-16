@@ -32,6 +32,28 @@ describe('Solid adapter lifecycle and option ownership', () => {
     return { dispose, value }
   }
 
+  test('builds the table under its own owner, without a Solid owner warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    try {
+      const { dispose, value: table } = createEffectTestRoot(() =>
+        createTable({
+          data: [{ id: '1', title: 'Title' }],
+          columns: [idColumn, titleColumn],
+          features: stockFeatures,
+          getRowId: (row) => row.id,
+        }),
+      )
+      flush()
+
+      expect(table.getRowModel().rows.map((row) => row.id)).toEqual(['1'])
+      expect(warn).not.toHaveBeenCalled()
+      dispose()
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   test('disposing the owner unsubscribes external atoms and stops reactions', () => {
     const sourceAtom = createAtom<RowSelectionState>({})
     const subscribeSpy = vi.spyOn(sourceAtom, 'subscribe')

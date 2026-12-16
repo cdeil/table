@@ -4,6 +4,7 @@ import {
   $PROXY,
   createMemo,
   createRenderEffect,
+  createRoot,
   getOwner,
   merge,
   onCleanup,
@@ -68,7 +69,10 @@ export function createTable<
   TFeatures extends TableFeatures,
   TData extends RowData,
 >(tableOptions: TableOptions<TFeatures, TData>): SolidTable<TFeatures, TData> {
-  const owner = getOwner()!
+  // The owner of the atoms and memos that construction creates, made up front
+  // so they belong to the component (and are disposed with it) although the
+  // memo below builds the table later.
+  const owner = createRoot(() => getOwner()!)
   const reactivity = solidReactivity(owner)
 
   // A Solid store keeps its identity when it changes in place, like the data
@@ -104,8 +108,8 @@ export function createTable<
   // Built in a memo, so construction waits under `Loading` while an option it
   // reads is still loading, instead of throwing. The memo first reads those
   // options (tracked, so it re-runs when they resolve), then builds under the
-  // component's owner, so the atoms and memos construction creates outlive
-  // the memo. Once built it returns the table without reading anything.
+  // table's owner, so the atoms and memos construction creates outlive the
+  // memo. Once built it returns the table without reading anything.
   let built: SolidTable<TFeatures, TData> | undefined
   const instance = createMemo(() => {
     if (built) return built
